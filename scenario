@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Toggle which scenario is active. Each scenario produces a reproducible symptom
+# in a clean stack. Use ./scenario reset between runs.
+set -e
+
+case "$1" in
+  null-field)
+    echo "Scenario: null-field"
+    echo "Bug: POST /orders without discount_code returns 500."
+    echo "Source of the bug lives in app/main.py."
+    echo
+    bash scenarios/null-field.sh
+    ;;
+  cache-evict)
+    echo "Scenario: cache-evict"
+    echo "Bug: POST /checkout returns 500 intermittently because Redis evicts cart keys."
+    echo
+    bash scenarios/cache-evict.sh
+    ;;
+  reset)
+    echo "Resetting redis and recreating api..."
+    docker compose exec -T redis redis-cli FLUSHALL >/dev/null 2>&1 || true
+    docker compose up -d --force-recreate api >/dev/null 2>&1
+    echo "Done."
+    ;;
+  *)
+    echo "Usage: ./scenario [null-field|cache-evict|reset]"
+    exit 1
+    ;;
+esac
